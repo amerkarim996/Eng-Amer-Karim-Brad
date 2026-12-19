@@ -133,6 +133,8 @@
     for(var j=0;j<16;j++)motes.push({x:Math.random(),y:Math.random(),v:0.0004+Math.random()*0.001,a:0.04+Math.random()*0.10});
   }
 
+  function rr2(x,y,w,h,r){S.beginPath();S.moveTo(x+r,y);S.arcTo(x+w,y,x+w,y+h,r);S.arcTo(x+w,y+h,x,y+h,r);S.arcTo(x,y+h,x,y,r);S.arcTo(x,y,x+w,y,r);S.closePath();}
+
   function geo(){
     var W=cv._w,H=cv._h;
     return {W:W,H:H,
@@ -202,12 +204,71 @@
     S.closePath();S.fill();
     S.strokeStyle='rgba(40,44,46,.55)';S.lineWidth=1.2;S.stroke();
 
+    /* oven door + handle on the stove front */
+    var odY=sy+sh*0.36, odH=sh*0.56;
+    var od=S.createLinearGradient(0,odY,0,odY+odH);
+    od.addColorStop(0,'#4a4f52');od.addColorStop(0.5,'#3a3f42');od.addColorStop(1,'#2a2e30');
+    S.fillStyle=od;
+    rr2(sx+sw*0.10,odY,sw*0.80,odH,4);S.fill();
+    S.strokeStyle='rgba(20,22,24,.7)';S.lineWidth=1.4;S.stroke();
+    /* glass window in the door */
+    S.fillStyle='rgba(18,20,22,.85)';
+    rr2(sx+sw*0.22,odY+odH*0.22,sw*0.56,odH*0.48,3);S.fill();
+    S.strokeStyle='rgba(150,160,168,.35)';S.lineWidth=1;S.stroke();
+    /* handle */
+    var hb=S.createLinearGradient(0,odY-6,0,odY+4);
+    hb.addColorStop(0,'#dfe4e7');hb.addColorStop(1,'#8d959a');
+    S.fillStyle=hb;
+    rr2(sx+sw*0.16,odY-odH*0.16,sw*0.68,Math.max(5,H*0.010),3);S.fill();
+
+    /* backsplash tiles right behind the hob */
+    S.fillStyle='rgba(230,240,244,.06)';
+    S.fillRect(sx, sy-H*0.115, sw, H*0.115);
+    S.strokeStyle='rgba(230,240,244,.10)';S.lineWidth=1;
+    for(var bs=0;bs<8;bs++){
+      var bxx=sx+bs*sw/8;
+      S.beginPath();S.moveTo(bxx,sy-H*0.115);S.lineTo(bxx,sy);S.stroke();
+    }
+    S.beginPath();S.moveTo(sx,sy-H*0.058);S.lineTo(sx+sw,sy-H*0.058);S.stroke();
+
+    /* wall cabinet on the right */
+    var cbx=W*0.74, cby=H*0.10, cbw=W*0.19, cbh=H*0.22;
+    var cbg=S.createLinearGradient(cbx,cby,cbx+cbw,cby+cbh);
+    cbg.addColorStop(0,'#4a3a28');cbg.addColorStop(0.5,'#5c4730');cbg.addColorStop(1,'#33261a');
+    S.fillStyle=cbg;
+    rr2(cbx,cby,cbw,cbh,4);S.fill();
+    S.strokeStyle='rgba(20,14,8,.6)';S.lineWidth=1.6;S.stroke();
+    S.beginPath();S.moveTo(cbx+cbw/2,cby);S.lineTo(cbx+cbw/2,cby+cbh);S.stroke();
+    S.fillStyle='#c8cdd0';
+    S.fillRect(cbx+cbw/2-6,cby+cbh*0.46,4,cbh*0.10);
+    S.fillRect(cbx+cbw/2+2,cby+cbh*0.46,4,cbh*0.10);
+
+    /* a tea towel hanging off the stove handle */
+    S.fillStyle='rgba(238,236,226,.82)';
+    S.beginPath();
+    S.moveTo(sx+sw*0.70,odY);
+    S.lineTo(sx+sw*0.86,odY);
+    S.quadraticCurveTo(sx+sw*0.90,odY+odH*0.75,sx+sw*0.80,odY+odH*0.95);
+    S.quadraticCurveTo(sx+sw*0.70,odY+odH*0.70,sx+sw*0.70,odY);
+    S.closePath();S.fill();
+    S.strokeStyle='rgba(180,176,160,.6)';S.lineWidth=1;S.stroke();
+
     /* burner ring */
     var b=G.burner;
     S.strokeStyle='#3b3f42';S.lineWidth=Math.max(4,W*0.008);
     S.beginPath();S.ellipse(b.x,b.y,b.r,H*0.026,0,0,6.284);S.stroke();
     S.strokeStyle='rgba(30,32,34,.8)';S.lineWidth=2;
     S.beginPath();S.ellipse(b.x,b.y,b.r*0.72,H*0.019,0,0,6.284);S.stroke();
+
+    /* cast-iron grate over the burner */
+    S.strokeStyle='rgba(26,28,30,.9)';S.lineWidth=Math.max(2.4,W*0.005);
+    for(var gb=0;gb<4;gb++){
+      var ga=gb*Math.PI/4+Math.PI/8;
+      S.beginPath();
+      S.moveTo(b.x-Math.cos(ga)*b.r*1.05, b.y-Math.sin(ga)*H*0.022);
+      S.lineTo(b.x+Math.cos(ga)*b.r*1.05, b.y+Math.sin(ga)*H*0.022);
+      S.stroke();
+    }
 
     /* flame */
     if(flame>0.01){
@@ -338,14 +399,12 @@
     updateCounts();
   }
 
-  function setFlame(v,fromDrag){
+  function setFlame(v){
     var nv=Math.max(0,Math.min(1,v));
     if(Math.abs(nv-flame)<0.005) return;
     flame=nv;
     knobAng=-2.2*180/Math.PI+flame*250;
-    addLog('اللهب '+Math.round(flame*100)+'% — الحرارة '+Math.round(temp)+'°');
     updateCounts();
-    flameSound();
   }
 
   /* ---------- drag the knob ---------- */
@@ -372,7 +431,12 @@
     setFlame(startAng+dx,true);
     ev.preventDefault();
   });
-  function stopDrag(){ if(!dragging)return; dragging=false; cv.classList.remove('turning'); }
+  function stopDrag(){
+    if(!dragging)return;
+    dragging=false; cv.classList.remove('turning');
+    addLog('اللهب '+Math.round(flame*100)+'% — الحرارة '+Math.round(temp)+'°');
+    flameSound();
+  }
   cv.addEventListener('pointerup',stopDrag);
   cv.addEventListener('pointercancel',stopDrag);
   cv.addEventListener('pointerleave',stopDrag);
